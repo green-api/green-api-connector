@@ -25,10 +25,11 @@ Data is transferred between the page and the extension via [`message` events](ht
 Example request payload:
 
 ```json
-{ "target": "green-api-connector", "type": "PING" }
+{ "target": "green-api-connector", "messenger": "whatsapp", "type": "PING" }
 ```
 
 - `target` - extension marker. Specified in [config.ts](../src/shared/config.ts) via the `CONNECTOR_SOURCE` variable
+- `messenger` - optional: the messenger of the extension build the request is addressed to (`whatsapp`, `max`). Builds for different messengers with the same `target` marker may be installed in one browser; with this field only the build of the given messenger reacts. Without it, the request is addressed to the `whatsapp` build (backward compatibility): builds for other messengers, e.g. `max`, react only to requests with the `messenger` field. Recommended to always set it
 - `type` - type of the outgoing request
 
 Possible values of the `type` field:
@@ -45,6 +46,7 @@ Example of a request in code:
 ```js
 window.postMessage({
     target: "green-api-connector",
+    messenger: "whatsapp",
     type: "START_IMPORT",
     url: "https://api.green-api.com/waInstance{{idInstance}}/setAuthCreds/{{apiTokenInstance}}",
   }, "*");
@@ -54,11 +56,15 @@ window.postMessage({
 
 To receive events, subscribe to `message` events.
 
-To process only the events from the extension, you can filter by the extension marker, for example:
+To process only the events from the extension of the right messenger, you can filter by the extension marker and the `messenger` field, for example:
 
 ```js
 window.addEventListener("message", (event) => {
   if (event.source !== window || event.data?.source !== "green-api-connector") {
+    return;
+  }
+  // a response of another messenger's build (no field = whatsapp)
+  if ((event.data.messenger ?? "whatsapp") !== "whatsapp") {
     return;
   }
   // logic for handling the extension's event
@@ -70,11 +76,13 @@ Example of an incoming request payload:
 ```json
 { 
   "source": "green-api-connector", 
+  "messenger": "whatsapp",
   "type": "CONNECTOR_READY" 
 }
 ```
 
 - `source` - extension marker
+- `messenger` - the messenger of the extension build that sent the response (`whatsapp`, `max`). Present in every response. To find out which messengers are available, send a `PING` with the `messenger` field for each of them: only an installed build answers
 - `type` - response type
 
 Possible values of the `type` field:

@@ -115,7 +115,7 @@ export function TestPage() {
   }
 
   const send = (type: string, extra: Record<string, unknown> = {}) => {
-    const payload = { target: config.connectorSource, type, ...extra }
+    const payload = { target: config.connectorSource, messenger: config.messengerId, type, ...extra }
     window.postMessage(payload, '*')
     addLog('out', mask(payload))
   }
@@ -124,6 +124,8 @@ export function TestPage() {
     const onMessage = (event: MessageEvent) => {
       const data = event.data as Record<string, unknown> | null
       if (event.source !== window || !data || data.source !== config.connectorSource) return
+      // no field = 'whatsapp'
+      if ((data.messenger ?? 'whatsapp') !== config.messengerId) return
       addLog('in', JSON.stringify(data))
       switch (data.type) {
         case 'CONNECTOR_READY': setStatus({ key: 'statusReady', kind: 'ok', suffix: '' }); break

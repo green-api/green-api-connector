@@ -182,10 +182,12 @@
 
     // Extension marker (CONNECTOR_SOURCE in src/shared/config.ts)
     const CONNECTOR = 'green-api-connector'
+    // Messenger of the extension build: 'whatsapp' or 'max'
+    const MESSENGER = 'whatsapp'
 
     // Send a command to the extension
     function send(type, extra) {
-      const message = Object.assign({ target: CONNECTOR, type: type }, extra)
+      const message = Object.assign({ target: CONNECTOR, messenger: MESSENGER, type: type }, extra)
       window.postMessage(message, '*')
       addLog('out', message)
     }
@@ -193,6 +195,8 @@
     // Receive responses from the extension
     window.addEventListener('message', function (event) {
       if (event.source !== window || !event.data || event.data.source !== CONNECTOR) return
+      // Skip responses of other messengers (no field = 'whatsapp')
+      if ((event.data.messenger || 'whatsapp') !== MESSENGER) return
       addLog('in', event.data)
       onConnectorEvent(event.data)
     })
