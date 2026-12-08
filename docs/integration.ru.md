@@ -25,10 +25,11 @@
 Пример payload запроса:
 
 ```json
-{ "target": "green-api-connector", "type": "PING" }
+{ "target": "green-api-connector", "messenger": "whatsapp", "type": "PING" }
 ```
 
 - `target` - маркер расширения. Указывается в [config.ts](../src/shared/config.ts) через переменную `CONNECTOR_SOURCE`
+- `messenger` - необязательное поле: мессенджер сборки расширения, которой адресован запрос (`whatsapp`, `max`). В одном браузере могут быть установлены сборки для разных мессенджеров с одним маркером `target`; с этим полем на запрос отреагирует только сборка указанного мессенджера. Без поля запрос считается адресованным сборке `whatsapp` (обратная совместимость): сборки других мессенджеров, например `max`, реагируют только на запросы с полем `messenger`. Рекомендуется указывать всегда
 - `type` - тип исходящего запроса
 
 Возможные значения поля `type`:
@@ -45,6 +46,7 @@
 ```js
 window.postMessage({
     target: "green-api-connector",
+    messenger: "whatsapp",
     type: "START_IMPORT",
     url: "https://api.green-api.com/waInstance{{idInstance}}/setAuthCreds/{{apiTokenInstance}}",
   }, "*");
@@ -54,11 +56,15 @@ window.postMessage({
 
 Для получения событий необходимо подписаться на события `message`.
 
-Чтобы обрабатывать только события от расширения можно реализовать фильтр по маркеру расширения, например:
+Чтобы обрабатывать только события от расширения нужного мессенджера, можно реализовать фильтр по маркеру расширения и полю `messenger`, например:
 
 ```js
 window.addEventListener("message", (event) => {
   if (event.source !== window || event.data?.source !== "green-api-connector") {
+    return;
+  }
+  // ответ сборки другого мессенджера (без поля = whatsapp)
+  if ((event.data.messenger ?? "whatsapp") !== "whatsapp") {
     return;
   }
   // логика обработки события от расширения
@@ -70,11 +76,13 @@ window.addEventListener("message", (event) => {
 ```json
 { 
   "source": "green-api-connector", 
+  "messenger": "whatsapp",
   "type": "CONNECTOR_READY" 
 }
 ```
 
 - `source` - маркер расширения
+- `messenger` - мессенджер сборки расширения, которая отправила ответ (`whatsapp`, `max`). Есть во всех ответах. Чтобы узнать, какие мессенджеры доступны, отправьте `PING` с полем `messenger` для каждого из них: ответит только установленная сборка
 - `type` - тип ответа
 
 Возможные значения поля `type`:

@@ -82,7 +82,10 @@ const brandTrustedDomains = loadBranding(__dirname)?.trustedDomains ?? []
 const appHosts = getTrustedHosts(brandTrustedDomains)
 
 export default defineConfig({
-    define: { __BRAND_TRUSTED_DOMAINS__: JSON.stringify(brandTrustedDomains) },
+    define: {
+        __BRAND_TRUSTED_DOMAINS__: JSON.stringify(brandTrustedDomains),
+        __CONNECTOR_MESSENGER__: JSON.stringify(MESSENGER),
+    },
     plugins: [brandingOverrides(), react(), crx({ manifest: manifest(appHosts) }), crossBrowserManifest()],
     publicDir: 'public',
     build: {

@@ -1,5 +1,5 @@
 import browser from 'webextension-polyfill'
-import { CONNECTOR_SOURCE as SOURCE } from '../shared/config'
+import { CONNECTOR_MESSENGER as MESSENGER, CONNECTOR_SOURCE as SOURCE, isForThisMessenger } from '../shared/config'
 import { isImportEvent, type ImportEvent } from '../packages/types'
 
 export {}
@@ -10,13 +10,15 @@ declare global {
   }
 }
 
-type PageToBridgeMessage =
-  | { target: typeof SOURCE; type: 'PING' }
-  | { target: typeof SOURCE; type: 'START_IMPORT'; url: string }
-  | { target: typeof SOURCE; type: 'START_PASSKEY_IMPORT'; url: string }
-  | { target: typeof SOURCE; type: 'CLEAR_AND_CONTINUE' }
-  | { target: typeof SOURCE; type: 'KEEP_AND_CONTINUE' }
-  | { target: typeof SOURCE; type: 'CANCEL_IMPORT' }
+// `messenger` - the build the message is for; absent = 'whatsapp'.
+type PageToBridgeMessage = { target: typeof SOURCE; messenger?: string } & (
+  | { type: 'PING' }
+  | { type: 'START_IMPORT'; url: string }
+  | { type: 'START_PASSKEY_IMPORT'; url: string }
+  | { type: 'CLEAR_AND_CONTINUE' }
+  | { type: 'KEEP_AND_CONTINUE' }
+  | { type: 'CANCEL_IMPORT' }
+)
 
 function isPageToBridgeMessage(data: unknown): data is PageToBridgeMessage {
   if (typeof data !== 'object' || data === null) 
@@ -24,6 +26,9 @@ function isPageToBridgeMessage(data: unknown): data is PageToBridgeMessage {
   
   const candidate = data as Record<string, unknown>
   if (candidate.target !== SOURCE) 
+    return false
+
+  if (!isForThisMessenger(candidate.messenger))
     return false
   
   return (
@@ -37,11 +42,11 @@ function isPageToBridgeMessage(data: unknown): data is PageToBridgeMessage {
 }
 
 function announce(): void {
-  window.postMessage({ source: SOURCE, type: 'CONNECTOR_READY' }, '*')
+  window.postMessage({ source: SOURCE, messenger: MESSENGER, type: 'CONNECTOR_READY' }, '*')
 }
 
 function relayToPage(message: ImportEvent): void {
-  window.postMessage({ source: SOURCE, ...message }, '*')
+  window.postMessage({ source: SOURCE, ...message, messenger: MESSENGER }, '*')
 }
 
 function handlePageMessage(event: MessageEvent): void {

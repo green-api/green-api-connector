@@ -23,6 +23,8 @@ export interface PageConfig {
   version: string
   // marker the page uses in postMessage (src/shared/config.ts CONNECTOR_SOURCE) - test page only
   connectorSource: string
+  // `messenger` field of postMessage: 'whatsapp' | 'max' - test page only
+  messengerId: string
   // data: URLs of public/icons/icon{16,32,48,128}.png, embedded so every page is a single file
   icons: Record<string, string>
   // problems with the icon files found by the generator (wrong size, missing, not PNG)
@@ -43,7 +45,7 @@ declare global {
 }
 
 export const config: PageConfig = window.__PREVIEW__ ?? {
-  page: 'preview', lang: 'en', messenger: 'WhatsApp', version: '', connectorSource: 'green-api-connector',
+  page: 'preview', lang: 'en', messenger: 'WhatsApp', version: '', connectorSource: 'green-api-connector', messengerId: 'whatsapp',
   icons: {}, iconIssues: [], colors: { primary: '#3b9702', primaryDark: '#3b9702' }, locales: {},
 }
 

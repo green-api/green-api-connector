@@ -1,6 +1,17 @@
 // Маркер, который web страница будет должна использовать при отправке событий через postMessage()
 export const CONNECTOR_SOURCE = 'green-api-connector' as const
 
+// Messages without the `messenger` field are addressed to WhatsApp (backward compatibility).
+const DEFAULT_MESSENGER = 'whatsapp'
+
+// Messenger of this build; the define is absent outside the extension build.
+export const CONNECTOR_MESSENGER: string =
+  typeof __CONNECTOR_MESSENGER__ === 'undefined' ? DEFAULT_MESSENGER : __CONNECTOR_MESSENGER__
+
+export function isForThisMessenger(messenger: unknown): boolean {
+  return (messenger === undefined ? DEFAULT_MESSENGER : messenger) === CONNECTOR_MESSENGER
+}
+
 // Домены на которых расширение будет слушать события PING, START_IMPORT и т.д. 
 export const TRUSTED_DOMAINS = ['green-api.com', 'greenapi.com'] as const
 
